@@ -1,0 +1,86 @@
+{
+  "manifest_version": 3,
+  "name": "OmniSub",
+  "version": "0.1.0",
+  "description": "On-device live subtitle translator for YouTube, Netflix, Prime Video, and HTML5 video sites.",
+  "permissions": [
+    "storage",
+    "activeTab",
+    "offscreen",
+    "nativeMessaging"
+  ],
+  "host_permissions": [
+    "http://127.0.0.1:48231/*",
+    "https://*.youtube.com/*",
+    "https://*.netflix.com/*",
+    "https://*.primevideo.com/*",
+    "https://*.amazon.com/*",
+    "https://*.amazon.co.uk/*",
+    "https://*.amazon.co.jp/*",
+    "https://*.amazon.de/*",
+    "https://*.amazon.fr/*",
+    "https://*.amazon.ca/*",
+    "https://*.amazon.com.au/*"
+  ],
+  "optional_host_permissions": [
+    "<all_urls>"
+  ],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "action": {
+    "default_title": "OmniSub",
+    "default_popup": "popup/popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://*.youtube.com/*",
+        "https://*.netflix.com/*",
+        "https://*.primevideo.com/*",
+        "https://*.amazon.com/*",
+        "https://*.amazon.co.uk/*",
+        "https://*.amazon.co.jp/*",
+        "https://*.amazon.de/*",
+        "https://*.amazon.fr/*",
+        "https://*.amazon.ca/*",
+        "https://*.amazon.com.au/*"
+      ],
+      "js": [
+        "src/config.js",
+        "src/detect.js",
+        "src/subtitle.js",
+        "src/cache.js",
+        "src/overlay.js",
+        "src/adapters/youtube.js",
+        "src/adapters/netflix.js",
+        "src/adapters/prime.js",
+        "src/adapters/html5.js",
+        "src/adapters/picker.js",
+        "src/content.js"
+      ],
+      "css": [
+        "src/overlay.css"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "browser_specific_settings": {
+    "safari": {
+      "strict_min_version": "17.0"
+    }
+  }
+}

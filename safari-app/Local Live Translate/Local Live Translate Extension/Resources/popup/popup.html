@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>OmniSub</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <div>
+        <h1>OmniSub</h1>
+        <p class="subtitle">On-device · English → <span id="headerTarget">Korean</span></p>
+      </div>
+      <label class="switch" title="Enable/Disable live translation">
+        <input type="checkbox" id="enabledToggle" />
+        <span class="slider"></span>
+      </label>
+    </header>
+
+    <section class="card">
+      <div class="status-banner">
+        <span class="status-name" id="engineStatusLabel">Translator</span>
+        <span class="badge" id="engineStatusBadge">Checking…</span>
+      </div>
+      <button id="warmupBtn" class="btn btn-primary full-width" hidden>Download Language Pack</button>
+      <p class="hint" id="errorHint" hidden></p>
+
+      <div class="divider"></div>
+
+      <div class="row">
+        <label for="targetLanguage">Language</label>
+        <select id="targetLanguage"></select>
+      </div>
+
+      <div class="row">
+        <label for="displayMode">Display</label>
+        <select id="displayMode">
+          <option value="dual">Dual (EN + Translated)</option>
+          <option value="translated">Translated Only</option>
+        </select>
+      </div>
+
+      <div class="row">
+        <label for="hideNative">Hide Original CC</label>
+        <label class="switch switch-sm" title="Hide player's native captions">
+          <input type="checkbox" id="hideNative" />
+          <span class="slider"></span>
+        </label>
+      </div>
+    </section>
+
+    <details class="card advanced-card" id="settingsSection">
+      <summary class="advanced-summary">Settings</summary>
+      <div class="advanced-body">
+        <div class="row">
+          <label>Size</label>
+          <div class="stepper">
+            <button type="button" class="step-btn" data-step-target="fontSize" data-step="-2">−</button>
+            <span class="step-val" id="fontSizeVal">22px</span>
+            <button type="button" class="step-btn" data-step-target="fontSize" data-step="2">+</button>
+          </div>
+        </div>
+
+        <div class="row">
+          <label>Vertical</label>
+          <div class="stepper">
+            <button type="button" class="step-btn" data-step-target="bottomOffsetPct" data-step="-3">−</button>
+            <span class="step-val" id="bottomOffsetVal">10%</span>
+            <button type="button" class="step-btn" data-step-target="bottomOffsetPct" data-step="3">+</button>
+          </div>
+        </div>
+
+        <div class="row">
+          <label>Horizontal</label>
+          <div class="stepper">
+            <button type="button" class="step-btn" data-step-target="horizontalOffsetPct" data-step="-5">−</button>
+            <span class="step-val" id="horizontalOffsetVal">50%</span>
+            <button type="button" class="step-btn" data-step-target="horizontalOffsetPct" data-step="5">+</button>
+          </div>
+        </div>
+
+        <div class="row">
+          <label>Opacity</label>
+          <div class="seg-group" id="opacityGroup">
+            <button type="button" class="seg-btn" data-opacity="0">0%</button>
+            <button type="button" class="seg-btn" data-opacity="50">50%</button>
+            <button type="button" class="seg-btn" data-opacity="78">80%</button>
+            <button type="button" class="seg-btn" data-opacity="100">100%</button>
+          </div>
+        </div>
+
+        <div class="inline-actions">
+          <button id="dragModeBtn" class="btn btn-secondary">Drag on Video</button>
+          <button id="resetPosBtn" class="btn btn-ghost">Reset Pos</button>
+        </div>
+
+        <div class="row" id="engineRow">
+          <label for="enginePreference">Engine</label>
+          <select id="enginePreference">
+            <option value="auto">Auto (Recommended)</option>
+            <option value="browser-builtin">Browser On-Device</option>
+            <option value="apple-bridge">Apple Bridge</option>
+          </select>
+        </div>
+      </div>
+    </details>
+
+    <details class="card advanced-card" id="advancedSection">
+      <summary class="advanced-summary">Diagnostics</summary>
+      <div class="advanced-body">
+        <div class="status-row">
+          <span class="label">Site</span>
+          <span class="value" id="siteStatus">—</span>
+        </div>
+        <div class="status-row">
+          <span class="label">Captured CC</span>
+          <span class="value" id="captionStatus">—</span>
+        </div>
+        <div class="status-row">
+          <span class="label">Latency</span>
+          <span class="value" id="latencyStatus">—</span>
+        </div>
+        <div class="actions">
+          <button id="pickBtn" class="btn btn-secondary">Pick Subtitle Box</button>
+          <button id="copyDebugBtn" class="btn btn-ghost">Copy Debug Info</button>
+          <button id="clearPickerBtn" class="btn btn-ghost full-span" hidden>Reset Custom Box</button>
+        </div>
+      </div>
+    </details>
+  </div>
+
+  <script src="../src/config.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

@@ -1,0 +1,28 @@
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# Xcode / Swift build artifacts
+DerivedData/
+.build/
+*.xcuserdata
+xcuserdata/
+*.xcresult
+*.dSYM
+*.dSYM.zip
+*.ipa
+*.app
+*.appex
+
+# Release / packaging outputs (rebuild via scripts/)
+dist/
+*.dmg
+*.zip
+
+# Node / misc
+node_modules/
+*.log
+.env
+.env.*
