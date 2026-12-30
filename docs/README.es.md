@@ -3,7 +3,7 @@
   <h1>OmniSub</h1>
   <p><strong>Traducción instantánea y privada de subtítulos en vivo para streaming.</strong></p>
   <p>
-    <img src="https://img.shields.io/badge/version-0.1.0-0284c7" alt="Version 0.1.0" />
+    <img src="https://img.shields.io/badge/version-1.0.0-0284c7" alt="Version 1.0.0" />
     <img src="https://img.shields.io/badge/platform-Safari%20%7C%20Chrome%20%7C%20Edge-334155" alt="Safari, Chrome, Edge" />
     <img src="https://img.shields.io/badge/privacy-100%25%20on--device-16a34a" alt="100% On-Device" />
     <a href="../LICENSE"><img src="https://img.shields.io/badge/license-MIT-475569" alt="MIT License" /></a>

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "OmniSub",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "On-device live subtitle translator for YouTube, Netflix, Prime Video, and HTML5 video sites.",
   "permissions": [
     "storage",
