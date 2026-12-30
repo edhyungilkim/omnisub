@@ -17,12 +17,17 @@ Welcome to **OmniSub** — a fast, 100% on-device live subtitle translator for *
    - Open **System Settings → General → Language & Region → Translation Languages**.
    - Download the language you want to translate into (e.g., **Korean**, **Japanese**, **Simplified Chinese**, or **Spanish**).
    - *Note:* You do **not** need to enable macOS's system-wide **"On-Device Mode"** — OmniSub uses Apple's strictly on-device `TranslationSession` API directly.
-3. **First launch:** Open **OmniSub** from `/Applications` once so macOS registers the Safari extension.
+3. **First launch:** Open **OmniSub** from `/Applications` once so macOS registers the Safari extension, then click **Open Safari Extensions Settings**.
    - *Unsigned build note:* If macOS shows an *"unidentified developer"* prompt, right-click `OmniSub.app` → **Open** once (or run `xattr -cr /Applications/OmniSub.app`).
+
+   ![OmniSub Welcome Screen](screenshot-welcome.png)
+
 4. **Enable in Safari:**
    - Open **Safari → Settings → Advanced** and check **Show features for web developers** *(needed only for unsigned builds)*.
    - Open **Safari → Settings → Developer** and check **Allow Unsigned Extensions** *(unsigned builds only — Safari resets this toggle when Safari quits)*.
    - Open **Safari → Settings → Extensions**, check **OmniSub**, and click **Always Allow on Every Website…** (or **Edit Websites…** to allow specific sites such as `youtube.com`, `netflix.com`, and `primevideo.com`).
+
+   ![Safari Extensions Settings Guide](screenshot-safari-settings.png)
 5. **Confirm ready:** Open a video with **English CC** turned on, click the **OmniSub** toolbar icon, and verify it displays **`Apple On-Device: Ready ✓`**.
 
 ### Chrome / Edge / Brave / Arc
@@ -38,6 +43,8 @@ Welcome to **OmniSub** — a fast, 100% on-device live subtitle translator for *
 ---
 
 ## 2. Using OmniSub
+
+![OmniSub Extension Popup](screenshot-popup.png)
 
 ### Main Menu
 - **Top Toggle (On/Off):** Instantly enables or pauses live translation.

@@ -36,8 +36,16 @@ Works on **YouTube**, **Netflix**, **Amazon Prime Video**, and standard web vide
 
 ### Safari (Mac)
 1. Download **`OmniSub.dmg`** from [Releases](../../releases) and drag **OmniSub** into **Applications**.
-2. Open **System Settings → General → Language & Region → Translation Languages** and download your language (e.g. **Korean**).
-3. Open **OmniSub** once, then enable it in **Safari → Settings → Extensions** and allow your video sites.
+2. Open **OmniSub** once, download your language in **System Settings → General → Language & Region → Translation Languages**, and click **Open Safari Extensions Settings**.
+3. Check **OmniSub** ON and click **Always Allow on Every Website…** (or pick your streaming sites).
+
+<p align="center">
+  <img src="docs/screenshot-welcome.png" width="380" alt="OmniSub macOS Welcome Screen" />
+</p>
+
+<p align="center">
+  <img src="docs/screenshot-safari-settings.png" width="760" alt="Enable OmniSub in Safari Settings" />
+</p>
 
 <details>
 <summary>First-time note for unsigned builds</summary>
@@ -61,6 +69,10 @@ Works on **YouTube**, **Netflix**, **Amazon Prime Video**, and standard web vide
 3. Watch — translated subtitles appear automatically.
 
 ### Popup Controls
+<p align="center">
+  <img src="docs/screenshot-popup.png" width="280" alt="OmniSub Extension Popup" />
+</p>
+
 - **On / Off** — Pause or resume translation.
 - **Language** — Switch between Korean, Japanese, Chinese, and Spanish.
 - **Display** — **Dual** (English + translated) or **Translated Only**.

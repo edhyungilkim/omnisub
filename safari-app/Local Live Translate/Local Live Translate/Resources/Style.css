@@ -106,7 +106,7 @@ h1 {
     gap: 9px;
 }
 
-.steps li span {
+.steps li .step-num {
     flex-shrink: 0;
     width: 19px;
     height: 19px;
@@ -119,6 +119,10 @@ h1 {
     align-items: center;
     justify-content: center;
     margin-top: 1px;
+}
+
+.steps li > div {
+    flex: 1;
 }
 
 .primary-btn {
