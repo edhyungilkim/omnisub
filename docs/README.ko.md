@@ -42,13 +42,16 @@
 ## 설치 방법
 
 ### Safari (Mac)
-1. [Releases](https://github.com/edhyungilkim/omnisub/releases)에서 **`OmniSub.dmg`**를 받아 열고, **OmniSub**을 **응용 프로그램(Applications)** 폴더로 끌어다 놓습니다.
-2. **OmniSub**을 한 번 실행하고, **시스템 설정 → 일반 → 언어 및 지역 → 번역 언어**에서 원하는 언어(예: **한국어**)를 다운로드한 뒤 **Open Safari Extensions Settings** 버튼을 누릅니다.
-3. **OmniSub**을 체크해 켜고 **모든 웹사이트에서 항상 허용…**(또는 원하는 영상 사이트만 선택)을 클릭합니다.
+1. **앱 설치:** [Releases](https://github.com/edhyungilkim/omnisub/releases)에서 **`OmniSub.dmg`**를 받아 열고, **OmniSub**을 **응용 프로그램(Applications)** 폴더로 끌어다 놓습니다.
+2. **번역 언어 다운로드 (최초 1회):** **시스템 설정 → 일반 → 언어 및 지역 → 번역 언어**에서 원하는 언어(예: **한국어**)를 다운로드합니다.
+   - *번역할 언어만 받으면 되며, macOS의 **"온디바이스 모드"**는 켤 필요 없습니다.*
+3. **OmniSub 실행:** 응용 프로그램 폴더에서 **OmniSub**을 한 번 열고 **Open Safari Extensions Settings** 버튼을 클릭합니다.
 
 <p align="center">
   <img src="screenshot-welcome.png" width="380" alt="OmniSub macOS 시작 화면" />
 </p>
+
+4. **Safari에서 켜기:** **OmniSub**을 체크해 켜고 **모든 웹사이트에서 항상 허용…**(또는 YouTube, Netflix, Prime Video만 선택)을 클릭합니다.
 
 <p align="center">
   <img src="screenshot-safari-settings.png" width="760" alt="Safari 확장 프로그램 설정 방법" />

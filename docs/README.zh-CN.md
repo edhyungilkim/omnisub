@@ -42,13 +42,16 @@
 ## 安装步骤
 
 ### Safari (Mac)
-1. 从 [Releases](https://github.com/edhyungilkim/omnisub/releases) 下载 **`OmniSub.dmg`**，将 **OmniSub** 拖入 **应用程序 (Applications)** 文件夹。
-2. 打开一次 **OmniSub**，前往 **系统设置 → 通用 → 语言与地区 → 翻译语言** 下载目标语言（如 **简体中文**），然后点击 **Open Safari Extensions Settings**。
-3. 勾选启用 **OmniSub**，并点击 **始终在每个网站上允许…**（或仅允许常用视频网站）。
+1. **安装应用：** 从 [Releases](https://github.com/edhyungilkim/omnisub/releases) 下载 **`OmniSub.dmg`**，将 **OmniSub** 拖入 **应用程序 (Applications)** 文件夹。
+2. **下载语言包（仅需一次）：** 前往 **系统设置 → 通用 → 语言与地区 → 翻译语言**，下载目标语言（如 **简体中文**）。
+   - *只需下载你要翻译成的语言；无需开启 macOS 的“设备端模式”。*
+3. **启动 OmniSub：** 打开一次 **OmniSub**，然后点击 **Open Safari Extensions Settings**。
 
 <p align="center">
   <img src="screenshot-welcome.png" width="380" alt="OmniSub 启动界面" />
 </p>
+
+4. **在 Safari 中启用：** 勾选 **OmniSub**，并点击 **始终在每个网站上允许…**（或仅选择常用视频网站）。
 
 <p align="center">
   <img src="screenshot-safari-settings.png" width="760" alt="Safari 扩展设置说明" />

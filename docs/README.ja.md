@@ -42,13 +42,16 @@
 ## インストール
 
 ### Safari (Mac)
-1. [Releases](https://github.com/edhyungilkim/omnisub/releases) から **`OmniSub.dmg`** をダウンロードし、**OmniSub** を **アプリケーション** フォルダへドラッグします。
-2. **OmniSub** を一度起動し、**システム設定 → 一般 → 言語と地域 → 翻訳言語** で希望の言語（例：**日本語**）をダウンロードして **Open Safari Extensions Settings** をクリックします。
-3. **OmniSub** にチェックを入れ、**すべてのWebサイトで常に許可…**（または対象サイトのみ）を選択します。
+1. **アプリをインストール:** [Releases](https://github.com/edhyungilkim/omnisub/releases) から **`OmniSub.dmg`** をダウンロードし、**OmniSub** を **アプリケーション** フォルダへドラッグします。
+2. **言語をダウンロード（初回のみ）:** **システム設定 → 一般 → 言語と地域 → 翻訳言語** で希望の言語（例：**日本語**）をダウンロードします。
+   - *翻訳先の言語だけでOKです。macOSの「オンデバイスモード」をオンにする必要はありません。*
+3. **OmniSub を起動:** アプリケーションフォルダから **OmniSub** を一度起動し、**Open Safari Extensions Settings** をクリックします。
 
 <p align="center">
   <img src="screenshot-welcome.png" width="380" alt="OmniSub 起動画面" />
 </p>
+
+4. **Safari で有効化:** **OmniSub** にチェックを入れ、**すべてのWebサイトで常に許可…**（または対象サイトのみ）を選択します。
 
 <p align="center">
   <img src="screenshot-safari-settings.png" width="760" alt="Safari 拡張機能の設定" />
