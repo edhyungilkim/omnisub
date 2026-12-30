@@ -8,7 +8,7 @@
   const api = config.api;
   const hostname = window.location.hostname;
 
-  const cueCache = cacheMod.createCache(600);
+  const cueCache = cacheMod.createCache(300);
   let settings = { ...config.DEFAULT_SETTINGS };
   let activeAdapter = null;
   let overlay = null;
@@ -25,6 +25,15 @@
   let seq = 0;
   const pageTranslators = new Map();
 
+  function releasePageTranslators() {
+    for (const instance of pageTranslators.values()) {
+      if (instance && typeof instance.destroy === 'function') {
+        try { instance.destroy(); } catch { /* ignore */ }
+      }
+    }
+    pageTranslators.clear();
+  }
+
   async function translateDirectlyInPage(text, targetLanguage) {
     if (typeof globalThis === 'undefined' || !('Translator' in globalThis)) {
       return null;
@@ -34,6 +43,7 @@
     try {
       let instance = pageTranslators.get(key);
       if (!instance) {
+        releasePageTranslators();
         const state = await globalThis.Translator.availability({
           sourceLanguage: 'en',
           targetLanguage: target,
@@ -246,6 +256,7 @@
     overlay.applyStyle(settings);
     activeAdapter.setNativeHidden(settings.enabled && settings.hideNativeCaptions);
     if (!settings.enabled) {
+      releasePageTranslators();
       overlay.hide();
     } else if (lastRawText) {
       // Re-translate / re-render current caption immediately on toggle or language switch.
@@ -306,9 +317,17 @@
     mountAdapter();
 
     if (navWatchTimer) clearInterval(navWatchTimer);
-    navWatchTimer = setInterval(handleNavigationChange, 800);
+    navWatchTimer = setInterval(handleNavigationChange, 1000);
     window.addEventListener('popstate', handleNavigationChange);
     window.addEventListener('hashchange', handleNavigationChange);
+    window.addEventListener('pagehide', () => {
+      if (debounceTimer) {
+        clearTimeout(debounceTimer);
+        debounceTimer = null;
+      }
+      releasePageTranslators();
+      cueCache.clear();
+    });
 
     if (api && api.storage && api.storage.onChanged) {
       api.storage.onChanged.addListener((changes, area) => {
@@ -329,6 +348,8 @@
           next[key] = change.newValue;
           if (key === 'targetLanguage') {
             lastRenderedSource = '';
+            releasePageTranslators();
+            cueCache.clear();
             needsRetranslate = true;
           }
           if (key === 'enabled' || key === 'displayMode') {

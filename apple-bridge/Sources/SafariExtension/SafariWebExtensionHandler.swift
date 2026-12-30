@@ -11,7 +11,10 @@ actor NativeTranslatorCache {
     static let shared = NativeTranslatorCache()
 
     #if canImport(Translation)
-    private var sessions: [String: Any] = [:]
+    // Keep only the active language pair's TranslationSession in memory to minimize extension RAM.
+    private var activeKey: String?
+    private var activeSession: Any?
+    private var installedKeys: Set<String> = []
 
     @available(macOS 26.0, *)
     func checkStatus(source: String, target: String) async -> String {
@@ -20,30 +23,44 @@ actor NativeTranslatorCache {
             from: Locale.Language(identifier: source),
             to: Locale.Language(identifier: target)
         )
+        let key = "\(source)|\(target)"
         switch status {
-        case .installed: return "installed"
-        case .supported: return "downloadable"
-        case .unsupported: return "unsupported"
-        @unknown default: return "unknown"
+        case .installed:
+            installedKeys.insert(key)
+            return "installed"
+        case .supported:
+            installedKeys.remove(key)
+            return "downloadable"
+        case .unsupported:
+            installedKeys.remove(key)
+            return "unsupported"
+        @unknown default:
+            return "unknown"
         }
+    }
+
+    @available(macOS 26.0, *)
+    private func sessionFor(source: String, target: String) -> TranslationSession {
+        let key = "\(source)|\(target)"
+        if activeKey == key, let existing = activeSession as? TranslationSession {
+            return existing
+        }
+        // Release previous language session before creating the new one.
+        activeSession = nil
+        activeKey = key
+        let created = TranslationSession(
+            installedSource: Locale.Language(identifier: source),
+            target: Locale.Language(identifier: target)
+        )
+        activeSession = created
+        return created
     }
 
     @available(macOS 26.0, *)
     func prewarm(source: String, target: String) async -> String {
         let status = await checkStatus(source: source, target: target)
         guard status == "installed" else { return status }
-        let key = "\(source)|\(target)"
-        let session: TranslationSession
-        if let existing = sessions[key] as? TranslationSession {
-            session = existing
-        } else {
-            let created = TranslationSession(
-                installedSource: Locale.Language(identifier: source),
-                target: Locale.Language(identifier: target)
-            )
-            sessions[key] = created
-            session = created
-        }
+        let session = sessionFor(source: source, target: target)
         // Tiny warm-up call loads the on-device neural engine before subtitle #1 appears.
         _ = try? await session.translate("Hello")
         return "installed"
@@ -51,26 +68,28 @@ actor NativeTranslatorCache {
 
     @available(macOS 26.0, *)
     func translate(text: String, source: String, target: String) async throws -> (translated: String?, status: String, error: String?) {
-        let status = await checkStatus(source: source, target: target)
-        guard status == "installed" else {
-            return (nil, status, "Language pack \(source)->\(target) is not installed. Download it in System Settings > General > Language & Region > Translation Languages.")
-        }
-
         let key = "\(source)|\(target)"
-        let session: TranslationSession
-        if let existing = sessions[key] as? TranslationSession {
-            session = existing
-        } else {
-            let created = TranslationSession(
-                installedSource: Locale.Language(identifier: source),
-                target: Locale.Language(identifier: target)
-            )
-            sessions[key] = created
-            session = created
+        // Skip repeated OS availability IPC once a language pack is confirmed installed.
+        if !installedKeys.contains(key) {
+            let status = await checkStatus(source: source, target: target)
+            guard status == "installed" else {
+                return (nil, status, "Language pack \(source)->\(target) is not installed. Download it in System Settings > General > Language & Region > Translation Languages.")
+            }
         }
 
-        let response = try await session.translate(text)
-        return (response.targetText, "installed", nil)
+        let session = sessionFor(source: source, target: target)
+        do {
+            let response = try await session.translate(text)
+            return (response.targetText, "installed", nil)
+        } catch {
+            // Invalidate cached pack status & session on failure so the next call re-checks cleanly.
+            installedKeys.remove(key)
+            if activeKey == key {
+                activeSession = nil
+                activeKey = nil
+            }
+            throw error
+        }
     }
     #endif
 }

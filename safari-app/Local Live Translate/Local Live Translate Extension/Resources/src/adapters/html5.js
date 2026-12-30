@@ -86,6 +86,7 @@
 
     function attach(onText) {
       const bindTrack = () => {
+        if (document.hidden) return;
         const video = findPrimaryVideo();
         const track = pickEnglishOrShowingTrack(video);
         if (track === activeTrack) {

@@ -58,6 +58,7 @@
       const emit = () => onText(readCaption());
 
       const ensureObserver = () => {
+        if (document.hidden) return;
         const target =
           document.querySelector('.player-timedtext') ||
           findPlayerContainer() ||

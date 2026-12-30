@@ -245,9 +245,13 @@
     let pollTimer = null;
 
     function attach(onText) {
-      const emit = () => onText(readCaption());
+      const emit = () => {
+        if (document.hidden) return;
+        onText(readCaption());
+      };
 
       const ensureObserver = () => {
+        if (document.hidden) return;
         // Observe the outer player root (or body) so replaced overlays/caption nodes never detach us.
         const target =
           pickLargestVisible([
@@ -269,13 +273,26 @@
         emit();
       };
 
+      const onVisibilityChange = () => {
+        if (!document.hidden) ensureObserver();
+      };
+      document.addEventListener('visibilitychange', onVisibilityChange);
+
       ensureObserver();
       timer = setInterval(ensureObserver, 1500);
-      // Lightweight fallback poll handles shadow-root or attribute-only cue swaps.
-      pollTimer = setInterval(emit, 250);
+      // Reduced fallback poll (500ms, skipped while tab hidden) handles shadow-root/attribute-only swaps
+      // while MutationObserver still delivers real DOM updates in <1ms.
+      pollTimer = setInterval(emit, 500);
+
+      // Save listener ref so detach cleans it up cleanly.
+      attach._onVisibilityChange = onVisibilityChange;
     }
 
     function detach() {
+      if (attach._onVisibilityChange) {
+        document.removeEventListener('visibilitychange', attach._onVisibilityChange);
+        attach._onVisibilityChange = null;
+      }
       if (observer) {
         observer.disconnect();
         observer = null;
