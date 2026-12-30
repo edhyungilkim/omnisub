@@ -2,115 +2,86 @@
 
 ![OmniSub — Quick Setup](docs/install-guide.png)
 
-Privacy-first, **100% on-device live subtitle translator** for **YouTube, Netflix, Amazon Prime Video**, and standard HTML5 video sites.
+Watch **YouTube, Netflix, Amazon Prime Video**, and other video sites with **instant translated subtitles** — right on your device.
 
-No cloud APIs, no tracking, no per-token costs, and near-zero latency.
-
-| Browser | On-Device Engine | Install |
-|---|---|---|
-| **Safari (macOS)** | Native **Apple `Translation`** + `NaturalLanguage` | `OmniSub.dmg` (drag to `/Applications`) |
-| **Chrome / Edge / Brave / Arc** | Built-in browser `Translator` API | `omnisub-chrome.zip` (or unpacked `extension/`) |
+- **100% private:** Everything translates locally on your computer. Nothing is uploaded or tracked.
+- **Fast & natural:** Subtitles appear instantly and keep dialogue clean (even when two people speak at once).
+- **Languages included:** Korean, Japanese, Simplified Chinese, and Spanish.
 
 ---
 
-## Highlights
+## Install
 
-- **100% On-Device & Private:** Subtitles are translated locally on your machine — nothing is sent to external servers and no browsing history is collected.
-- **Near-Zero Latency:** Reads captions directly from the player DOM (DRM-proof on Netflix & Prime Video), uses a `15 ms` coalesce window, LRU caching with in-flight deduplication, and pre-warmed Apple `TranslationSession` instances.
-- **Smart Subtitle Pre-Processing (`0 ms` cost):**
-  - Splits two-speaker lines (`- Wait.` / `- Why?` and inline `- Hold on. - No time!`) so turn-taking stays intact.
-  - Joins wrapped single-speaker lines into coherent sentences for more natural translation word order (especially English → Korean).
-  - Preserves speaker labels (`MARK: ...`) and skips pure SDH sound tags (`[sighs]`, `(distant thunder)`, `♪ music ♪`).
-  - Collapses overlapping rolling lines on YouTube auto-generated captions.
-- **Clean, Browser-Aware Popup:**
-  - Main menu shows only status, **Language**, **Display** (`Dual` / `Translated Only`), and **Hide Original CC**.
-  - Collapsible **Settings** with tactile `− / +` steppers for **Size**, **Vertical**, **Horizontal**, one-click **Opacity** pills (`0% / 50% / 80% / 100%`), and **Drag on Video**.
-  - Collapsible **Diagnostics** with live site/caption status, latency, **Pick Subtitle Box**, and **Copy Debug Info**.
-- **Supported Languages:** Korean (`ko`), Japanese (`ja`), Simplified Chinese (`zh-Hans`), and Spanish (`es`) — easy to extend.
-
----
-
-## Quick Start
-
-For full step-by-step instructions, troubleshooting, and FAQ, see **[docs/USER_GUIDE.md](docs/USER_GUIDE.md)**.
-
-### Safari (macOS)
-1. Download or build **`dist/OmniSub.dmg`**, open it, and drag **OmniSub** into `/Applications`.
-2. Download your target language pack in **System Settings → General → Language & Region → Translation Languages**.
-3. Open **OmniSub** once, then enable it in **Safari → Settings → Extensions** and allow access to your streaming sites.
-   - *Unsigned dev builds only:* Enable **Safari → Settings → Developer → Allow Unsigned Extensions** (Safari resets this toggle after quitting until signed with an Apple Developer ID).
-4. Open a video with **English CC** turned on and enjoy!
+### Safari (Mac)
+1. Download **`OmniSub.dmg`** from the [**Releases**](../../releases) page, open it, and drag **OmniSub** into your **Applications** folder.
+2. Open **System Settings → General → Language & Region → Translation Languages** and download the language you want (for example, **Korean**).
+3. Open **OmniSub** from Applications once.
+   - *If macOS asks about an unidentified developer:* right-click **OmniSub** → **Open** once.
+4. Turn it on in Safari:
+   - Open **Safari → Settings → Extensions**, check **OmniSub**, and click **Always Allow on Every Website…** (or pick YouTube, Netflix, and Prime Video).
+   - *Note for current unsigned builds:* first check **Safari → Settings → Advanced → Show features for web developers**, then **Safari → Settings → Developer → Allow Unsigned Extensions**. (Safari resets that checkbox after you quit Safari.)
 
 ### Chrome / Edge
-1. Download or build **`dist/omnisub-chrome.zip`** and unzip it (or use the `extension/` folder directly).
-2. Open `chrome://extensions` (or `edge://extensions`) and enable **Developer mode**.
-3. Click **Load unpacked** and select the unzipped folder (or `extension/`).
-4. Open a video with **English CC** turned on, click the **OmniSub** icon, and click **Download Pack** once if prompted.
+1. Download **`omnisub-chrome.zip`** from the [**Releases**](../../releases) page and unzip it.
+2. Go to `chrome://extensions` (or `edge://extensions`) and turn on **Developer mode** (top-right).
+3. Click **Load unpacked** and choose the unzipped folder.
+4. Open a video, click the **OmniSub** icon in your toolbar, and click **Download Pack** once if prompted.
 
 ---
 
-## Building From Source
+## How to Use
 
-### Requirements
-- **Tests & Chrome package:** Node.js 18+ and Python 3
-- **Safari `.app` / `.dmg`:** macOS 26+ with Xcode (for the Safari Web Extension target and headless Apple `Translation` API)
+1. Play any video on **YouTube**, **Netflix**, or **Amazon Prime Video**.
+2. Turn on **English captions (CC)** in the video player.
+3. Click the **OmniSub** icon in your browser toolbar to check that it says **Ready ✓**.
 
-### Commands
-```bash
-# Run unit tests
-node --test tests/core.test.js
-
-# Build clean Chrome Web Store package -> dist/omnisub-chrome.zip
-./scripts/package_chrome.sh
-
-# Sync extension/, test, build Release app, and package -> dist/OmniSub.dmg
-./scripts/build_dmg.sh
-
-# Optional: sign with an Apple Developer ID certificate
-DEVELOPER_ID="Developer ID Application: Your Name (TEAMID)" ./scripts/build_dmg.sh
-```
+That's it — translated subtitles appear automatically on the video.
 
 ---
 
-## Project Layout
+## Settings & Controls
 
-```text
-.
-├── extension/                   # Shared cross-browser Manifest V3 source
-│   ├── manifest.json
-│   ├── background.js            # Engine router (Safari native / Apple HTTP / Chrome built-in)
-│   ├── offscreen.html / .js     # Extension-origin host for Chrome's Translator API
-│   ├── src/
-│   │   ├── config.js            # Language registry, defaults, storage helpers
-│   │   ├── detect.js            # Fast local English detector
-│   │   ├── subtitle.js          # Two-speaker, SDH, wrapped-sentence & rolling-caption parser
-│   │   ├── cache.js             # LRU cache + in-flight deduplication
-│   │   ├── overlay.js / .css    # Fullscreen-aware overlay, styling & drag-to-move
-│   │   ├── content.js           # Coordinator, SPA navigation watcher & live settings push
-│   │   └── adapters/
-│   │       ├── youtube.js
-│   │       ├── netflix.js
-│   │       ├── prime.js
-│   │       ├── html5.js         # Generic <video>.textTracks adapter
-│   │       └── picker.js        # Custom subtitle element picker + built-in fallback
-│   ├── popup/                   # Minimal, browser-aware popup UI
-│   └── icons/                   # Extension PNG icons (16, 32, 48, 128)
-├── safari-app/                  # Native Xcode macOS host app + Safari Web Extension (.appex)
-├── apple-bridge/                # Optional standalone Swift HTTP bridge (127.0.0.1:48231)
-├── scripts/
-│   ├── build_dmg.sh             # Sync, test, Release build & DMG packager
-│   └── package_chrome.sh        # Clean Chrome Web Store zip packager
-├── docs/
-│   ├── USER_GUIDE.md            # Complete user & troubleshooting guide
-│   └── install-guide.png        # One-image quick setup visual
-└── tests/
-    └── core.test.js             # Node unit tests
-```
+Click the **OmniSub** icon in your toolbar anytime while watching:
+
+| Control | What it does |
+|---|---|
+| **On / Off switch** | Pause or resume live translation instantly. |
+| **Language** | Pick your subtitle language (Korean, Japanese, Chinese, or Spanish). |
+| **Display** | Choose **Dual** (English + translated) or **Translated Only**. |
+| **Hide Original CC** | Hides the player's built-in English subtitles so you don't see duplicates. |
+
+Open **Settings** inside the popup to adjust how subtitles look:
+
+- **Size (`− / +`):** Make text bigger or smaller.
+- **Vertical / Horizontal (`− / +`):** Move subtitles up, down, left, or right.
+- **Opacity (`0% / 50% / 80% / 100%`):** Adjust the dark box behind subtitles (`0%` removes the box and adds a clean dark outline).
+- **Drag on Video:** Drag the subtitle box anywhere right on the video — double-click the box when done.
+- **Reset Pos:** Snap subtitles back to bottom-center.
+
+### Using OmniSub on Other Video Sites
+Many video sites work automatically. If a site doesn't show translations:
+1. Open the **OmniSub** popup → **Diagnostics** → click **Pick Subtitle Box**.
+2. Click the subtitle text on the video once — OmniSub remembers it for that site.
 
 ---
 
-## Adding More Languages
-1. Add the language entry to `LANGUAGES` in `extension/src/config.js`.
-2. Add the language code to `supportedTargets` in `apple-bridge/Sources/AppleBridge/main.swift`.
-3. Rebuild packages via `./scripts/package_chrome.sh` and `./scripts/build_dmg.sh`.
-4. Download the matching language pack in macOS **Translation Languages** (Safari) or via the popup button (Chrome).
+## Quick Fixes
+
+- **No subtitles showing:** Make sure **English CC** is turned on in the video player (some sites reset captions when you switch movies).
+- **"Refresh tab" message:** Press `Cmd+R` (Mac) or `Ctrl+R` (Windows) on the video tab after installing or updating.
+- **Double subtitles:** Turn **Hide Original CC** **ON** in the OmniSub popup and refresh the tab.
+- **OmniSub disappeared after closing Safari:** Re-check **Safari → Settings → Developer → Allow Unsigned Extensions**, then check **OmniSub** under **Settings → Extensions**.
+- **Prime Video or Netflix stopped translating after changing movies:** Open **Diagnostics** and click **Reset Custom Box** if that button is shown.
+
+---
+
+## Privacy
+
+OmniSub runs **100% on your device**:
+- Subtitle text never leaves your computer.
+- No accounts, no subscriptions, and no browsing history collected.
+- *(Safari shows a standard permission label mentioning "Webpage Contents and Browsing History" for any extension that reads captions on the current video tab — OmniSub does not read or store your history.)*
+
+---
+
+*Want more details or developer setup instructions? See the [User Guide](docs/USER_GUIDE.md).*
