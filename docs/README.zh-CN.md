@@ -46,6 +46,11 @@
 1. **安装应用：** 从 [Releases](https://github.com/edhyungilkim/omnisub/releases) 下载 **`OmniSub.dmg`**，将 **OmniSub** 拖入 **应用程序 (Applications)** 文件夹。
 2. **下载语言包（仅需一次）：** 前往 **系统设置 → 通用 → 语言与地区 → 翻译语言**，下载目标语言（如 **简体中文**）。
    - *只需下载你要翻译成的语言；无需开启 macOS 的“设备端模式”。*
+
+<p align="center">
+  <img src="screenshot-language-settings.png" width="760" alt="macOS 下载翻译语言步骤" />
+</p>
+
 3. **启动 OmniSub：** 打开一次 **OmniSub**，然后点击 **Open Safari Extensions Settings**。
 
 <p align="center">

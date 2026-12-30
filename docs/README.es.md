@@ -46,6 +46,11 @@ Funciona en **YouTube**, **Netflix**, **Amazon Prime Video** y reproductores web
 1. **Instala la app:** Descarga **`OmniSub.dmg`** desde [Releases](https://github.com/edhyungilkim/omnisub/releases) y arrastra **OmniSub** a **Aplicaciones**.
 2. **Descarga tu idioma (solo una vez):** Abre **Ajustes del Sistema → General → Idioma y región → Idiomas de traducción** y descarga tu idioma (p. ej. **Español**).
    - *Solo necesitas el idioma al que traduces; no hace falta activar el "Modo en el dispositivo" de macOS.*
+
+<p align="center">
+  <img src="screenshot-language-settings.png" width="760" alt="Descargar idioma de traducción en macOS" />
+</p>
+
 3. **Abre OmniSub:** Lanza **OmniSub** desde **Aplicaciones** una vez y haz clic en **Open Safari Extensions Settings**.
 
 <p align="center">

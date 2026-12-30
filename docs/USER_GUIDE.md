@@ -17,6 +17,9 @@ Welcome to **OmniSub** — a fast, 100% on-device live subtitle translator for *
    - Open **System Settings → General → Language & Region → Translation Languages**.
    - Download the language you want to translate into (e.g., **Korean**, **Japanese**, **Simplified Chinese**, or **Spanish**).
    - *Note:* You do **not** need to enable macOS's system-wide **"On-Device Mode"** — OmniSub uses Apple's strictly on-device `TranslationSession` API directly.
+
+   ![macOS Translation Languages Guide](screenshot-language-settings.png)
+
 3. **First launch:** Open **OmniSub** from `/Applications` once so macOS registers the Safari extension, then click **Open Safari Extensions Settings**.
    - *Unsigned build note:* If macOS shows an *"unidentified developer"* prompt, right-click `OmniSub.app` → **Open** once (or run `xattr -cr /Applications/OmniSub.app`).
 

@@ -46,6 +46,11 @@
 1. **アプリをインストール:** [Releases](https://github.com/edhyungilkim/omnisub/releases) から **`OmniSub.dmg`** をダウンロードし、**OmniSub** を **アプリケーション** フォルダへドラッグします。
 2. **言語をダウンロード（初回のみ）:** **システム設定 → 一般 → 言語と地域 → 翻訳言語** で希望の言語（例：**日本語**）をダウンロードします。
    - *翻訳先の言語だけでOKです。macOSの「オンデバイスモード」をオンにする必要はありません。*
+
+<p align="center">
+  <img src="screenshot-language-settings.png" width="760" alt="macOS 翻訳言語のダウンロード方法" />
+</p>
+
 3. **OmniSub を起動:** アプリケーションフォルダから **OmniSub** を一度起動し、**Open Safari Extensions Settings** をクリックします。
 
 <p align="center">
