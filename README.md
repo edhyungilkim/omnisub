@@ -8,9 +8,16 @@
     <img src="https://img.shields.io/badge/privacy-100%25%20on--device-16a34a" alt="100% On-Device" />
   </p>
   <p>
-    <a href="../../releases"><strong>Download for Safari (.dmg)</strong></a>
+    <a href="https://github.com/edhyungilkim/omnisub/releases"><strong>Download for Safari (.dmg)</strong></a>
     &nbsp;•&nbsp;
-    <a href="../../releases"><strong>Download for Chrome / Edge (.zip)</strong></a>
+    <a href="https://github.com/edhyungilkim/omnisub/releases"><strong>Download for Chrome / Edge (.zip)</strong></a>
+  </p>
+  <p>
+    <strong>English</strong>
+    &nbsp;·&nbsp;<a href="docs/README.ko.md">한국어</a>
+    &nbsp;·&nbsp;<a href="docs/README.ja.md">日本語</a>
+    &nbsp;·&nbsp;<a href="docs/README.zh-CN.md">简体中文</a>
+    &nbsp;·&nbsp;<a href="docs/README.es.md">Español</a>
   </p>
 </div>
 
@@ -35,7 +42,7 @@ Works on **YouTube**, **Netflix**, **Amazon Prime Video**, and standard web vide
 ## Install
 
 ### Safari (Mac)
-1. Download **`OmniSub.dmg`** from [Releases](../../releases) and drag **OmniSub** into **Applications**.
+1. Download **`OmniSub.dmg`** from [Releases](https://github.com/edhyungilkim/omnisub/releases) and drag **OmniSub** into **Applications**.
 2. Open **OmniSub** once, download your language in **System Settings → General → Language & Region → Translation Languages**, and click **Open Safari Extensions Settings**.
 3. Check **OmniSub** ON and click **Always Allow on Every Website…** (or pick your streaming sites).
 
@@ -56,7 +63,7 @@ Works on **YouTube**, **Netflix**, **Amazon Prime Video**, and standard web vide
 </details>
 
 ### Chrome / Edge
-1. Download **`omnisub-chrome.zip`** from [Releases](../../releases) and unzip it.
+1. Download **`omnisub-chrome.zip`** from [Releases](https://github.com/edhyungilkim/omnisub/releases) and unzip it.
 2. Open `chrome://extensions` (or `edge://extensions`) → turn on **Developer mode** → **Load unpacked** → pick the unzipped folder.
 3. Click the **OmniSub** toolbar icon and click **Download Pack** once if prompted.
 
