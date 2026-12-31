@@ -11,6 +11,7 @@
   ],
   "host_permissions": [
     "http://127.0.0.1:48231/*",
+    "https://api.github.com/*",
     "https://*.youtube.com/*",
     "https://*.netflix.com/*",
     "https://*.primevideo.com/*",

@@ -7,6 +7,7 @@ const config = require('../extension/src/config.js');
 const detect = require('../extension/src/detect.js');
 const subtitle = require('../extension/src/subtitle.js');
 const cacheMod = require('../extension/src/cache.js');
+const updater = require('../extension/src/updater.js');
 
 // Load adapter modules cleanly (they attach to globalThis.LLT.adapters)
 require('../extension/src/adapters/youtube.js');
@@ -333,4 +334,58 @@ test('adapters capture both top and bottom subtitle sections in vertical order',
     globalThis.document = origDoc;
     globalThis.window = origWin;
   }
+});
+
+test('updater compares semver, validates URLs, parses release notes, and caches responses', async () => {
+  assert.equal(updater.compareVersions('1.0.1', '1.0.0'), 1);
+  assert.equal(updater.compareVersions('v1.10.0', '1.2.9'), 1);
+  assert.equal(updater.compareVersions('v1.0.0', '1.0.0'), 0);
+  assert.equal(updater.compareVersions('1.0.0', '1.2.0'), -1);
+
+  assert.equal(updater.isSafeGithubUrl('https://github.com/edhyungilkim/omnisub/releases/download/v1.0.1/OmniSub.dmg'), true);
+  assert.equal(updater.isSafeGithubUrl('https://evil.example.com/OmniSub.dmg'), false);
+  assert.equal(updater.isSafeGithubUrl('javascript:alert(1)'), false);
+
+  const release = updater.normalizeRelease({
+    tag_name: 'v1.0.1',
+    name: 'OmniSub v1.0.1',
+    html_url: 'https://github.com/edhyungilkim/omnisub/releases/tag/v1.0.1',
+    body: '### What\'s Fixed\n- Fixed **Netflix** second line.\n- Keep `[tag]` cues.',
+    assets: [
+      { name: 'OmniSub.dmg', browser_download_url: 'https://github.com/edhyungilkim/omnisub/releases/download/v1.0.1/OmniSub.dmg' },
+      { name: 'omnisub-chrome.zip', browser_download_url: 'https://github.com/edhyungilkim/omnisub/releases/download/v1.0.1/omnisub-chrome.zip' },
+    ],
+  }, '1.0.0');
+  assert.equal(release.hasUpdate, true);
+  assert.equal(release.latestVersion, '1.0.1');
+  assert.ok(release.dmgUrl.endsWith('OmniSub.dmg'));
+  assert.ok(release.chromeZipUrl.endsWith('omnisub-chrome.zip'));
+
+  const lines = updater.parseNotesLines(release.notes);
+  assert.deepEqual(lines, [
+    { kind: 'heading', text: "What's Fixed" },
+    { kind: 'bullet', text: 'Fixed Netflix second line.' },
+    { kind: 'bullet', text: 'Keep [tag] cues.' },
+  ]);
+
+  let fetchCalls = 0;
+  const mockFetch = async () => {
+    fetchCalls += 1;
+    return {
+      ok: true,
+      json: async () => ({
+        tag_name: 'v1.0.1',
+        name: 'OmniSub v1.0.1',
+        html_url: 'https://github.com/edhyungilkim/omnisub/releases/tag/v1.0.1',
+        body: '- Fixed line 2',
+        assets: [
+          { name: 'OmniSub.dmg', browser_download_url: 'https://github.com/edhyungilkim/omnisub/releases/download/v1.0.1/OmniSub.dmg' },
+        ],
+      }),
+    };
+  };
+  const info = await updater.checkForUpdates({ currentVersion: '1.0.0', force: true, isSafari: true, fetchImpl: mockFetch });
+  assert.equal(fetchCalls, 1);
+  assert.equal(info.hasUpdate, true);
+  assert.ok(info.downloadUrl.endsWith('OmniSub.dmg'));
 });

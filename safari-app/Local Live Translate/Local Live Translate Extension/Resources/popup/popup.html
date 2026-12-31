@@ -19,6 +19,14 @@
       </label>
     </header>
 
+    <div class="update-banner" id="updateBanner" hidden>
+      <div class="update-banner-text">
+        <strong id="updateBannerTitle">Update available</strong>
+        <span id="updateBannerSub"></span>
+      </div>
+      <button type="button" class="btn btn-primary btn-xs" id="updateViewBtn">What’s New</button>
+    </div>
+
     <section class="card">
       <div class="status-banner">
         <span class="status-name" id="engineStatusLabel">Translator</span>
@@ -122,6 +130,13 @@
           <span class="label">Latency</span>
           <span class="value" id="latencyStatus">—</span>
         </div>
+        <div class="status-row">
+          <span class="label">Version</span>
+          <span class="value version-row">
+            <span id="appVersionText">v1.0.0</span>
+            <button type="button" class="link-btn" id="checkUpdateBtn">Check</button>
+          </span>
+        </div>
         <div class="actions">
           <button id="pickBtn" class="btn btn-secondary">Pick Subtitle Box</button>
           <button id="copyDebugBtn" class="btn btn-ghost">Copy Debug Info</button>
@@ -131,7 +146,26 @@
     </details>
   </div>
 
+  <div class="update-modal-backdrop" id="updateModal" hidden>
+    <div class="update-modal" role="dialog" aria-modal="true" aria-labelledby="updateModalTitle">
+      <div class="update-modal-head">
+        <div>
+          <h2 id="updateModalTitle">Update Available</h2>
+          <p class="update-modal-sub" id="updateModalSub"></p>
+        </div>
+        <button type="button" class="icon-close-btn" id="updateCloseBtn" aria-label="Close">×</button>
+      </div>
+      <div class="update-notes" id="updateNotes"></div>
+      <div class="update-modal-actions">
+        <button type="button" class="btn btn-primary" id="updateDownloadBtn">Download Update</button>
+        <button type="button" class="btn btn-secondary" id="updateLaterBtn">Later</button>
+        <button type="button" class="btn btn-ghost" id="updateSkipBtn">Skip</button>
+      </div>
+    </div>
+  </div>
+
   <script src="../src/config.js"></script>
+  <script src="../src/updater.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>

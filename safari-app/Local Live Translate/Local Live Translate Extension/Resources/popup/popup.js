@@ -1,6 +1,14 @@
 (async function () {
-  const { config } = globalThis.LLT;
+  const { config, updater } = globalThis.LLT;
   const api = config.api;
+  const isSafariExt = Boolean(
+    api && api.runtime && typeof api.runtime.getURL === 'function' &&
+      api.runtime.getURL('').startsWith('safari-web-extension://')
+  );
+  const currentVersion =
+    api && api.runtime && typeof api.runtime.getManifest === 'function'
+      ? api.runtime.getManifest().version || '1.0.0'
+      : '1.0.0';
 
   const els = {
     enabledToggle: document.getElementById('enabledToggle'),
@@ -25,7 +33,107 @@
     pickBtn: document.getElementById('pickBtn'),
     clearPickerBtn: document.getElementById('clearPickerBtn'),
     copyDebugBtn: document.getElementById('copyDebugBtn'),
+    appVersionText: document.getElementById('appVersionText'),
+    checkUpdateBtn: document.getElementById('checkUpdateBtn'),
+    updateBanner: document.getElementById('updateBanner'),
+    updateBannerTitle: document.getElementById('updateBannerTitle'),
+    updateBannerSub: document.getElementById('updateBannerSub'),
+    updateViewBtn: document.getElementById('updateViewBtn'),
+    updateModal: document.getElementById('updateModal'),
+    updateModalTitle: document.getElementById('updateModalTitle'),
+    updateModalSub: document.getElementById('updateModalSub'),
+    updateNotes: document.getElementById('updateNotes'),
+    updateDownloadBtn: document.getElementById('updateDownloadBtn'),
+    updateLaterBtn: document.getElementById('updateLaterBtn'),
+    updateSkipBtn: document.getElementById('updateSkipBtn'),
+    updateCloseBtn: document.getElementById('updateCloseBtn'),
   };
+
+  if (els.appVersionText) {
+    els.appVersionText.textContent = `v${currentVersion}`;
+  }
+  let latestUpdate = null;
+
+  function renderUpdateNotes(container, markdown) {
+    container.textContent = '';
+    const parsed = updater ? updater.parseNotesLines(markdown) : [];
+    if (!parsed.length) {
+      const p = document.createElement('div');
+      p.textContent = 'Bug fixes and performance improvements.';
+      container.appendChild(p);
+      return;
+    }
+    for (const item of parsed) {
+      const div = document.createElement('div');
+      if (item.kind === 'heading') div.className = 'update-note-heading';
+      else if (item.kind === 'bullet') div.className = 'update-note-bullet';
+      div.textContent = item.text;
+      container.appendChild(div);
+    }
+  }
+
+  function openUpdateModal(info) {
+    if (!info || !els.updateModal) return;
+    latestUpdate = info;
+    els.updateModalTitle.textContent = `OmniSub v${info.latestVersion}`;
+    els.updateModalSub.textContent = `v${info.currentVersion} → v${info.latestVersion}`;
+    renderUpdateNotes(els.updateNotes, info.notes);
+    els.updateModal.hidden = false;
+  }
+
+  function closeUpdateModal() {
+    if (els.updateModal) els.updateModal.hidden = true;
+  }
+
+  function openExternalUrl(url) {
+    if (!url || (updater && !updater.isSafeGithubUrl(url))) return;
+    if (api && api.tabs && typeof api.tabs.create === 'function') {
+      try {
+        api.tabs.create({ url });
+        return;
+      } catch {
+        // fallback below
+      }
+    }
+    window.open(url, '_blank', 'noopener,noreferrer');
+  }
+
+  async function runUpdateCheck({ force = false } = {}) {
+    if (!updater) return;
+    if (force && els.checkUpdateBtn) {
+      els.checkUpdateBtn.disabled = true;
+      els.checkUpdateBtn.textContent = 'Checking…';
+    }
+    const info = await updater.checkForUpdates({
+      currentVersion,
+      force,
+      isSafari: isSafariExt,
+    });
+    if (force && els.checkUpdateBtn) {
+      els.checkUpdateBtn.disabled = false;
+      els.checkUpdateBtn.textContent = info.hasUpdate
+        ? `v${info.latestVersion} available`
+        : (info.ok ? 'Up to date' : 'Retry');
+      if (!info.hasUpdate && info.ok) {
+        setTimeout(() => {
+          if (els.checkUpdateBtn) els.checkUpdateBtn.textContent = 'Check';
+        }, 2200);
+      }
+    }
+    if (info && info.hasUpdate) {
+      latestUpdate = info;
+      if (els.updateBanner) {
+        els.updateBannerTitle.textContent = `Update v${info.latestVersion} available`;
+        els.updateBannerSub.textContent = `You have v${info.currentVersion}`;
+        els.updateBanner.hidden = info.skipped && !force;
+      }
+      if (force) {
+        openUpdateModal(info);
+      }
+    } else if (els.updateBanner) {
+      els.updateBanner.hidden = true;
+    }
+  }
 
   function sendRuntimeMessage(message) {
     return new Promise((resolve) => {
@@ -414,5 +522,33 @@
     }
   });
 
+  if (els.updateViewBtn) {
+    els.updateViewBtn.addEventListener('click', () => openUpdateModal(latestUpdate));
+  }
+  if (els.updateCloseBtn) {
+    els.updateCloseBtn.addEventListener('click', closeUpdateModal);
+  }
+  if (els.updateLaterBtn) {
+    els.updateLaterBtn.addEventListener('click', closeUpdateModal);
+  }
+  if (els.updateDownloadBtn) {
+    els.updateDownloadBtn.addEventListener('click', () => {
+      if (latestUpdate) openExternalUrl(latestUpdate.downloadUrl || latestUpdate.releaseUrl);
+    });
+  }
+  if (els.updateSkipBtn) {
+    els.updateSkipBtn.addEventListener('click', async () => {
+      if (latestUpdate && updater) {
+        await updater.skipVersion(latestUpdate.latestVersion);
+      }
+      if (els.updateBanner) els.updateBanner.hidden = true;
+      closeUpdateModal();
+    });
+  }
+  if (els.checkUpdateBtn) {
+    els.checkUpdateBtn.addEventListener('click', () => runUpdateCheck({ force: true }));
+  }
+
   refreshStatus();
+  runUpdateCheck({ force: false });
 })();
