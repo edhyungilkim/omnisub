@@ -68,15 +68,50 @@
     function readCaption() {
       if (selector) {
         try {
-          const nodes = document.querySelectorAll(selector);
-          if (nodes.length) {
-            const text = Array.from(nodes)
-              .map((el) => (el.innerText || el.textContent || '').replace(/\s+/g, ' ').trim())
-              .filter(Boolean)
-              .join('\n')
-              .trim();
-            if (text) return text;
+          const nodes = Array.from(document.querySelectorAll(selector)).filter((el) => {
+            if (!el || (el.closest && el.closest('.llt-overlay'))) return false;
+            const style = typeof window !== 'undefined' && window.getComputedStyle ? window.getComputedStyle(el) : null;
+            return !(style && (style.display === 'none' || style.visibility === 'hidden'));
+          });
+          const candidates = nodes
+            .map((el) => ({
+              el,
+              text: (el.innerText || el.textContent || '')
+                .replace(/\r?\n+/g, '\n')
+                .replace(/[ \t]+/g, ' ')
+                .trim(),
+            }))
+            .filter((c) => c.text);
+          const keep = new Set(candidates);
+          for (const parent of candidates) {
+            const descendants = candidates.filter(
+              (other) => other !== parent && parent.el.contains && parent.el.contains(other.el)
+            );
+            if (!descendants.length) continue;
+            let rem = parent.text.replace(/\s+/g, '');
+            for (const d of descendants) {
+              const compact = d.text.replace(/\s+/g, '');
+              const idx = rem.indexOf(compact);
+              if (idx !== -1) rem = rem.slice(0, idx) + rem.slice(idx + compact.length);
+            }
+            if (rem.length > 0) {
+              for (const d of descendants) keep.delete(d);
+            } else {
+              keep.delete(parent);
+            }
           }
+          const leafCandidates = candidates.filter((c) => keep.has(c));
+          leafCandidates.sort((a, b) => {
+            const ar = a.el.getBoundingClientRect ? a.el.getBoundingClientRect() : { top: 0, left: 0 };
+            const br = b.el.getBoundingClientRect ? b.el.getBoundingClientRect() : { top: 0, left: 0 };
+            if (Math.abs(ar.top - br.top) > 4) return ar.top - br.top;
+            return ar.left - br.left;
+          });
+          const lines = [];
+          for (const { text } of leafCandidates) {
+            if (!lines.includes(text)) lines.push(text);
+          }
+          if (lines.length) return lines.join('\n').trim();
         } catch {
           // fall through to fallbackAdapter
         }

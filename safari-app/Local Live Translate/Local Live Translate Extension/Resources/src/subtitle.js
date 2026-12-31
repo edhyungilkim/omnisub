@@ -3,13 +3,13 @@
 //   - Two-speaker lines ("- Wait.\n- Why?" and inline "- Wait. - Why?")
 //   - Wrapping single-speaker 2-line captions into one coherent sentence for better Korean SOV translation
 //   - Speaker labels ("JOHN: Hello", "DR. GRACE: Hold on.") kept intact
-//   - SDH sound-effect tags ("[sighs]", "(panting)") & music notes stripped/skipped from dialogue
+//   - Keeping & translating bracketed/parenthesized SDH cues ("[Spider-Man]", "[music playing]", "(sighs)")
+//   - Skipping bare/generic music note markers ("♪", "♪ music ♪") while translating real lyrics
 //   - Rolling duplicate overlap cleanup common in YouTube auto-generated captions
 (function (root) {
   const MUSIC_RE = /[♪♫♬]+/g;
   const PURE_MUSIC_LABEL_RE = /^[♪♫♬\s]+(?:music|music playing|instrumental|soft music|dramatic music|song playing|singing|theme music|upbeat music|suspenseful music)?[♪♫♬\s]*$/i;
-  const PURE_SFX_RE = /^(?:\[[^\]]+\]|\([^)]+\)|\s)+$/;
-  const INLINE_SFX_RE = /\[[^\]]{1,48}\]|\([^)]{1,48}\)/g;
+  const STANDALONE_TAG_RE = /^(?:\[[^\]]+\]|\([^)]+\))$/;
   const SPEAKER_PREFIX_RE = /^([A-Z][A-Z0-9 .'-]{1,22}:\s+)/;
   const DASH_PREFIX_RE = /^(?:[-–—]\s*)/;
 
@@ -61,7 +61,6 @@
 
   function cleanDialogueText(text) {
     return String(text || '')
-      .replace(INLINE_SFX_RE, ' ')
       .replace(/\s+/g, ' ')
       .replace(/\s+([,.?!…;:])/g, '$1')
       .trim();
@@ -81,15 +80,11 @@
 
     const grouped = [];
     for (const line of rawLines) {
-      if (!line || PURE_SFX_RE.test(line)) {
-        // Pure SDH sound cue like "[sighs]" or "(distant thunder)" — skip translating.
-        continue;
-      }
+      if (!line) continue;
 
       const hasDash = DASH_PREFIX_RE.test(line);
       let body = hasDash ? line.replace(DASH_PREFIX_RE, '').trim() : line;
 
-      // Strip inline SFX tags like "[chuckles] I know."
       body = cleanDialogueText(body);
       if (!body) continue;
 
@@ -101,10 +96,22 @@
       }
       if (!body) continue;
 
+      const isStandaloneTag = STANDALONE_TAG_RE.test(body);
+      const prev = grouped.length > 0 ? grouped[grouped.length - 1] : null;
+      const prevIsStandaloneTag = prev ? STANDALONE_TAG_RE.test(prev.text) : false;
+
       // Join wrapped lines belonging to the SAME speaker into one sentence
-      // (improves English -> Korean word order dramatically).
-      if (!hasDash && !speakerMatch && grouped.length > 0 && !/[.?!…]["']?$/.test(grouped[grouped.length - 1].text)) {
-        grouped[grouped.length - 1].text = `${grouped[grouped.length - 1].text} ${body}`.replace(/\s+/g, ' ').trim();
+      // (improves English -> Korean word order dramatically), but keep standalone
+      // bracketed descriptions like "[music playing]" on their own line.
+      if (
+        !hasDash &&
+        !speakerMatch &&
+        !isStandaloneTag &&
+        prev &&
+        !prevIsStandaloneTag &&
+        !/[.?!…]["']?$/.test(prev.text)
+      ) {
+        prev.text = `${prev.text} ${body}`.replace(/\s+/g, ' ').trim();
       } else {
         grouped.push({ prefix, text: body, translate: true });
       }

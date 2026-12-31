@@ -122,15 +122,25 @@ test('subtitle pre-processor handles two-speaker lines, wrapped sentences, speak
   assert.equal(wrapped.segments.length, 1);
   assert.equal(wrapped.segments[0].text, 'I think we should leave before dark.');
 
-  // Speaker label preserved + inline SDH tag stripped
+  // Speaker label & inline bracketed tags preserved for translation
   const labeled = subtitle.parseCue('MARK: [sighs] We made it.');
   assert.equal(labeled.segments.length, 1);
   assert.equal(labeled.segments[0].prefix, 'MARK: ');
-  assert.equal(labeled.segments[0].text, 'We made it.');
+  assert.equal(labeled.segments[0].text, '[sighs] We made it.');
 
-  // Pure SDH sound cue skipped completely
-  assert.equal(subtitle.parseCue('[sighs heavily]').segments.length, 0);
-  assert.equal(subtitle.parseCue('(distant thunder)\n♪ music ♪').segments.length, 0);
+  // Inline speaker tag + wrapped line join cleanly without stripping [Spider-Man]
+  const spider = subtitle.parseCue("[Spider-Man] Hey, you guys are\nthe professionals. I'm just a volunteer.");
+  assert.equal(spider.segments.length, 1);
+  assert.equal(spider.segments[0].text, "[Spider-Man] Hey, you guys are the professionals. I'm just a volunteer.");
+
+  // Standalone bracketed/parenthesized descriptions stay on their own line; bare music label still skipped
+  const sfxCue = subtitle.parseCue('[music playing]\nWait.');
+  assert.equal(sfxCue.segments.length, 2);
+  assert.equal(sfxCue.segments[0].text, '[music playing]');
+  assert.equal(sfxCue.segments[1].text, 'Wait.');
+  assert.equal(subtitle.parseCue('(distant thunder)\n♪ music ♪').segments.length, 1);
+  assert.equal(subtitle.parseCue('(distant thunder)\n♪ music ♪').segments[0].text, '(distant thunder)');
+  assert.equal(subtitle.parseCue('♪ music ♪').segments.length, 0);
 
   // Rolling caption overlap deduplication (YouTube auto-CC)
   const rolling = subtitle.parseCue('we need to go\nwe need to go now');
@@ -142,4 +152,185 @@ test('subtitle pre-processor handles two-speaker lines, wrapped sentences, speak
   const out = await subtitle.translateParsedCue(two, async (t) => dict[t]);
   assert.equal(out.anyFailed, false);
   assert.equal(out.translatedText, '- 잠깐.\n- 왜?');
+});
+
+function makeMockEl({ text = '', top = 0, left = 0, width = 200, height = 40, hidden = false, children = [], queryMap = {} } = {}) {
+  const el = {
+    isConnected: true,
+    children,
+    innerText: text,
+    textContent: text,
+    getBoundingClientRect: () => ({ top, left, width, height }),
+    closest: () => null,
+    contains: (other) => other === el || children.some((c) => c.contains && c.contains(other)),
+    querySelectorAll: (sel) => queryMap[sel] || [],
+    _style: hidden ? { display: 'none', visibility: 'hidden' } : { display: 'block', visibility: 'visible' },
+  };
+  return el;
+}
+
+test('adapters capture both top and bottom subtitle sections in vertical order', () => {
+  const { prime, netflix, youtube, html5 } = globalThis.LLT.adapters;
+  const origDoc = globalThis.document;
+  const origWin = globalThis.window;
+
+  globalThis.window = {
+    getComputedStyle: (el) => el._style || { display: 'block', visibility: 'visible' },
+  };
+
+  try {
+    // Prime: bottom uses .atvwebplayersdk-subtitle-text inside an overlay wrapper;
+    // top uses a separate .atvwebplayersdk-captions-overlay with no inner span.
+    const bottomSpan = makeMockEl({ text: 'We have to go.', top: 520, left: 100 });
+    const bottomOverlay = makeMockEl({
+      text: 'We have to go.',
+      top: 520,
+      left: 100,
+      children: [bottomSpan],
+    });
+    const topOverlay = makeMockEl({ text: 'TOKYO, 2026', top: 60, left: 100 });
+    const hiddenOverlay = makeMockEl({ text: 'Ignored hidden', top: 20, hidden: true });
+    const player = makeMockEl({
+      width: 1280,
+      height: 720,
+      queryMap: {
+        '.atvwebplayersdk-subtitle-text': [bottomSpan],
+        '.atvwebplayersdk-captions-overlay': [bottomOverlay, topOverlay, hiddenOverlay],
+      },
+    });
+    globalThis.document = {
+      querySelectorAll: (sel) => (sel === '#dv-web-player' ? [player] : []),
+    };
+    assert.equal(prime.readCaption(), 'TOKYO, 2026\nWe have to go.');
+
+    // Prime: wrapper holds line 1 in a <span> AND line 2 as unmatched text directly inside the overlay.
+    const mixedSpan = makeMockEl({ text: '[Spider-Man] Hey, you guys are', top: 500, left: 100 });
+    const mixedOverlay = makeMockEl({
+      text: "[Spider-Man] Hey, you guys are\nthe professionals. I'm just a volunteer.",
+      top: 500,
+      left: 100,
+      children: [mixedSpan],
+    });
+    const mixedPlayer = makeMockEl({
+      width: 1280,
+      height: 720,
+      queryMap: {
+        '.atvwebplayersdk-captions-overlay span': [mixedSpan],
+        '.atvwebplayersdk-captions-overlay': [mixedOverlay],
+      },
+    });
+    globalThis.document = {
+      querySelectorAll: (sel) => (sel === '#dv-web-player' ? [mixedPlayer] : []),
+    };
+    assert.equal(
+      prime.readCaption(),
+      "[Spider-Man] Hey, you guys are\nthe professionals. I'm just a volunteer."
+    );
+
+    // Netflix: two separate .player-timedtext containers (bottom listed first in DOM).
+    const nfBottomTc = makeMockEl({
+      text: 'Stay down!',
+      top: 540,
+      queryMap: { span: [makeMockEl({ text: 'Stay down!' })] },
+    });
+    const nfTopTc = makeMockEl({
+      text: 'INCOMING MESSAGE',
+      top: 48,
+      queryMap: { span: [makeMockEl({ text: 'INCOMING MESSAGE' })] },
+    });
+    const nfContainerBottom = makeMockEl({
+      queryMap: { '.player-timedtext-text-container': [nfBottomTc] },
+    });
+    const nfContainerTop = makeMockEl({
+      queryMap: { '.player-timedtext-text-container': [nfTopTc] },
+    });
+    globalThis.document = {
+      querySelectorAll: (sel) =>
+        sel === '.player-timedtext' ? [nfContainerBottom, nfContainerTop] : [],
+    };
+    assert.equal(netflix.readCaption(), 'INCOMING MESSAGE\nStay down!');
+
+    // Netflix: second <span> contains a <br> child (children.length === 1), which used to be skipped.
+    const nfLeaf1 = makeMockEl({ text: '[Spider-Man] Hey, you guys are' });
+    const nfBrSpan2 = makeMockEl({
+      text: "the professionals. I'm just a volunteer.",
+      children: [makeMockEl({ text: '' })],
+    });
+    const nfMixedTc = makeMockEl({
+      text: "[Spider-Man] Hey, you guys are\nthe professionals. I'm just a volunteer.",
+      top: 500,
+      queryMap: { span: [nfLeaf1, nfBrSpan2] },
+    });
+    const nfMixedContainer = makeMockEl({
+      text: "[Spider-Man] Hey, you guys are\nthe professionals. I'm just a volunteer.",
+      queryMap: { '.player-timedtext-text-container': [nfMixedTc] },
+    });
+    globalThis.document = {
+      querySelectorAll: (sel) => (sel === '.player-timedtext' ? [nfMixedContainer] : []),
+    };
+    assert.equal(
+      netflix.readCaption(),
+      "[Spider-Man] Hey, you guys are\nthe professionals. I'm just a volunteer."
+    );
+
+    // Netflix: .player-timedtext has a second sibling line outside .player-timedtext-text-container.
+    const nfOuterTc = makeMockEl({
+      text: '[Spider-Man] DeWolff,',
+      top: 60,
+      queryMap: { span: [makeMockEl({ text: '[Spider-Man] DeWolff,' })] },
+    });
+    const nfOuterContainer = makeMockEl({
+      text: "[Spider-Man] DeWolff,\nall the evidence you're gonna need",
+      top: 60,
+      queryMap: { '.player-timedtext-text-container': [nfOuterTc] },
+    });
+    globalThis.document = {
+      querySelectorAll: (sel) => (sel === '.player-timedtext' ? [nfOuterContainer] : []),
+    };
+    assert.equal(
+      netflix.readCaption(),
+      "[Spider-Man] DeWolff,\nall the evidence you're gonna need"
+    );
+
+    // YouTube: two caption windows (bottom listed first in DOM).
+    const ytBottom = makeMockEl({
+      top: 500,
+      queryMap: { '.ytp-caption-segment': [makeMockEl({ text: 'Wait for me.' })] },
+    });
+    const ytTop = makeMockEl({
+      top: 40,
+      queryMap: { '.ytp-caption-segment': [makeMockEl({ text: '[On screen: Lab B]' })] },
+    });
+    globalThis.document = {
+      querySelectorAll: (sel) =>
+        sel === '.ytp-caption-window-container .caption-window' ? [ytBottom, ytTop] : [],
+    };
+    assert.equal(youtube.readCaption(), '[On screen: Lab B]\nWait for me.');
+
+    // HTML5: two showing English tracks combined top (line: 2) before bottom (line: -1).
+    const enBottom = {
+      kind: 'subtitles',
+      language: 'en',
+      mode: 'showing',
+      activeCues: [{ text: 'Let us move.', line: -1 }],
+    };
+    const enTop = {
+      kind: 'captions',
+      language: 'en-US',
+      mode: 'showing',
+      activeCues: [{ text: 'CHAPTER ONE', line: 2 }],
+    };
+    const koTrack = {
+      kind: 'subtitles',
+      language: 'ko',
+      mode: 'showing',
+      activeCues: [{ text: '이동하자.', line: -1 }],
+    };
+    const picked = html5.pickActiveTracks({ textTracks: [enBottom, enTop, koTrack] });
+    assert.deepEqual(picked, [enBottom, enTop]);
+    assert.equal(html5.readTracksText(picked), 'CHAPTER ONE\nLet us move.');
+  } finally {
+    globalThis.document = origDoc;
+    globalThis.window = origWin;
+  }
 });

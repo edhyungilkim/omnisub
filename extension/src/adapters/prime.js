@@ -2,16 +2,21 @@
 // Resilient against Prime Video SDK updates: checks multiple atvwebplayersdk selectors,
 // open shadow roots, and <video>.textTracks fallback (all DRM-proof).
 (function (root) {
-  const CAPTION_SELECTORS = [
+  const PRIMARY_CAPTION_SELECTORS = [
     '.atvwebplayersdk-subtitle-text',
     '.atvwebplayersdk-captions-text',
     '.atvwebplayersdk-captions-overlay span',
     '.atvwebplayersdk-captions-overlay',
+  ];
+
+  const FALLBACK_CAPTION_SELECTORS = [
     '[class*="atvwebplayersdk-subtitle"]',
     '[class*="captions-text"]',
     '[class*="timedText"]',
     '.persistentPanel .captions',
   ];
+
+  const CAPTION_SELECTORS = [...PRIMARY_CAPTION_SELECTORS, ...FALLBACK_CAPTION_SELECTORS];
 
   function matches(hostname) {
     return (
@@ -112,12 +117,77 @@
     }
   }
 
+  function sortByPosition(nodes) {
+    return nodes.slice().sort((a, b) => {
+      const ar = a.getBoundingClientRect ? a.getBoundingClientRect() : { top: 0, left: 0 };
+      const br = b.getBoundingClientRect ? b.getBoundingClientRect() : { top: 0, left: 0 };
+      if (Math.abs(ar.top - br.top) > 4) return ar.top - br.top;
+      return ar.left - br.left;
+    });
+  }
+
+  function collectUniqueNodes(selectors, scope, deep = false) {
+    const results = [];
+    const seen = new Set();
+    for (const sel of selectors) {
+      let nodes;
+      if (deep) {
+        nodes = queryAllDeep(sel, scope);
+      } else {
+        try {
+          nodes = scope.querySelectorAll(sel);
+        } catch {
+          continue;
+        }
+      }
+      for (const el of nodes) {
+        if (!seen.has(el)) {
+          seen.add(el);
+          results.push(el);
+        }
+      }
+    }
+    return results;
+  }
+
+  function hasUncoveredText(parentText, childTexts) {
+    let remaining = String(parentText || '').replace(/\s+/g, '');
+    if (!remaining) return false;
+    for (const ct of childTexts) {
+      const compact = String(ct || '').replace(/\s+/g, '');
+      if (!compact) continue;
+      const idx = remaining.indexOf(compact);
+      if (idx !== -1) {
+        remaining = remaining.slice(0, idx) + remaining.slice(idx + compact.length);
+      }
+    }
+    return remaining.length > 0;
+  }
+
+  function resolveLeafCandidates(candidates) {
+    const keep = new Set(candidates);
+    for (const parent of candidates) {
+      const descendants = candidates.filter(
+        (other) => other !== parent && parent.el.contains && parent.el.contains(other.el)
+      );
+      if (!descendants.length) continue;
+      // Only drop the wrapper if its matched children already cover ALL of its text.
+      // If a wrapper holds an extra unmatched line (e.g., line 1 in <span>, line 2 plain text),
+      // keep the wrapper and drop those covered children to avoid duplicates.
+      if (hasUncoveredText(parent.text, descendants.map((d) => d.text))) {
+        for (const d of descendants) keep.delete(d);
+      } else {
+        keep.delete(parent);
+      }
+    }
+    return candidates.filter((c) => keep.has(c));
+  }
+
   function readNodesText(nodes) {
-    const arr = Array.from(nodes);
-    const lines = [];
-    const matched = [];
-    for (const el of arr) {
-      // Skip our own overlay, buttons, or subtitles menu controls.
+    // Filter out our own overlay, controls, hidden elements, and menu labels first so a
+    // hidden/irrelevant child never causes a valid parent caption container to be skipped.
+    const candidates = [];
+    for (const el of Array.from(nodes)) {
       if (
         el.closest &&
         (el.closest('.llt-overlay') ||
@@ -128,10 +198,6 @@
       ) {
         continue;
       }
-      // Skip wrapper elements when a more specific matched child node is also present.
-      if (arr.some((other) => other !== el && el.contains && el.contains(other))) {
-        continue;
-      }
       const style = typeof window !== 'undefined' && window.getComputedStyle ? window.getComputedStyle(el) : null;
       if (style && (style.display === 'none' || style.visibility === 'hidden')) {
         continue;
@@ -140,9 +206,21 @@
         .replace(/\r?\n+/g, '\n')
         .replace(/[ \t]+/g, ' ')
         .trim();
-      if (/^subtitles?\s*(cc|off|on)?$/i.test(text)) {
+      if (!text || /^subtitles?\s*(cc|off|on)?$/i.test(text)) {
         continue;
       }
+      candidates.push({ el, text });
+    }
+
+    const leafCandidates = resolveLeafCandidates(candidates);
+
+    const ordered = sortByPosition(leafCandidates.map((c) => c.el)).map((el) =>
+      leafCandidates.find((c) => c.el === el)
+    );
+
+    const lines = [];
+    const matched = [];
+    for (const { el, text } of ordered) {
       matched.push(el);
       if (text && !lines.includes(text)) {
         lines.push(text);
@@ -161,20 +239,29 @@
 
   function readFromTextTracks() {
     const videos = document.querySelectorAll('video');
+    const cues = [];
     for (const video of videos) {
       if (!video.textTracks || !video.textTracks.length) continue;
       for (const track of Array.from(video.textTracks)) {
         if (track.mode === 'disabled') continue;
         if (!track.activeCues || !track.activeCues.length) continue;
-        const text = Array.from(track.activeCues)
-          .map((cue) => String(cue.text || '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim())
-          .filter(Boolean)
-          .join('\n')
-          .trim();
-        if (text) return text;
+        for (const cue of Array.from(track.activeCues)) {
+          const text = String(cue.text || '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+          if (text) {
+            cues.push({
+              text,
+              line: typeof cue.line === 'number' && cue.line >= 0 ? cue.line : Infinity,
+            });
+          }
+        }
       }
     }
-    return '';
+    cues.sort((a, b) => a.line - b.line);
+    const lines = [];
+    for (const c of cues) {
+      if (!lines.includes(c.text)) lines.push(c.text);
+    }
+    return lines.join('\n').trim();
   }
 
   function readCaption() {
@@ -182,42 +269,39 @@
       pickLargestVisible(['#dv-web-player', '.webPlayerSDKContainer', '.atvwebplayersdk-player-container']) ||
       document;
 
-    // Fast path: standard light-DOM selectors on the active visible player.
-    for (const sel of CAPTION_SELECTORS) {
-      let nodes;
-      try {
-        nodes = player.querySelectorAll(sel);
-      } catch {
-        continue;
-      }
-      if (nodes && nodes.length) {
-        const text = readNodesText(nodes);
-        if (text) return text;
-      }
+    // Fast path: collect ALL primary caption selectors together so top and bottom subtitle
+    // sections using different classes/overlays are both captured in vertical order.
+    const primaryNodes = collectUniqueNodes(PRIMARY_CAPTION_SELECTORS, player, false);
+    if (primaryNodes.length) {
+      const text = readNodesText(primaryNodes);
+      if (text) return text;
     }
 
     // Fallback 1: check open shadow roots inside the active player container.
-    for (const sel of CAPTION_SELECTORS.slice(0, 4)) {
-      const nodes = queryAllDeep(sel, player);
-      if (nodes.length) {
-        const text = readNodesText(nodes);
-        if (text) return text;
-      }
+    const shadowNodes = collectUniqueNodes(PRIMARY_CAPTION_SELECTORS, player, true);
+    if (shadowNodes.length) {
+      const text = readNodesText(shadowNodes);
+      if (text) return text;
     }
 
-    // Fallback 2: document-wide light-DOM query across ALL selectors (covers new SPA movie shells).
+    // Fallback 2: broader selectors inside the active player container.
+    const fallbackNodes = collectUniqueNodes(FALLBACK_CAPTION_SELECTORS, player, false);
+    if (fallbackNodes.length) {
+      const text = readNodesText(fallbackNodes);
+      if (text) return text;
+    }
+
+    // Fallback 3: document-wide light-DOM query across ALL selectors (covers new SPA movie shells).
     if (player !== document) {
-      for (const sel of CAPTION_SELECTORS) {
-        let nodes;
-        try {
-          nodes = document.querySelectorAll(sel);
-        } catch {
-          continue;
-        }
-        if (nodes && nodes.length) {
-          const text = readNodesText(nodes);
-          if (text) return text;
-        }
+      const docPrimary = collectUniqueNodes(PRIMARY_CAPTION_SELECTORS, document, false);
+      if (docPrimary.length) {
+        const text = readNodesText(docPrimary);
+        if (text) return text;
+      }
+      const docFallback = collectUniqueNodes(FALLBACK_CAPTION_SELECTORS, document, false);
+      if (docFallback.length) {
+        const text = readNodesText(docFallback);
+        if (text) return text;
       }
     }
 
